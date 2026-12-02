@@ -25,6 +25,13 @@
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   function gdate(iso) { var p = String(iso || '').split('-'); return p.length === 3 ? p[2] + '-' + MON[+p[1] - 1] + '-' + p[0] : ''; }
   function key(s) { return String(s || '').trim().toLowerCase().replace(/\s+/g, ' '); }
+  /* the business as it is saved now wins over the copy kept on each bill: a GSTIN or state added later in My data (or after an
+     import from other software, which brings no GSTIN of its own) is used at once (owner, 2 Dec 2026) */
+  function withBiz(s, k) {
+    var b = BIZ.filter(function (x) { return key(x && x.name) === k; })[0]; if (!b) return s;
+    var o = Object.assign({}, s || {}); ['name', 'gstin', 'state', 'legal', 'gst', 'addr', 'city', 'pin', 'reg'].forEach(function (f) { if (b[f]) o[f] = b[f]; });
+    return o;
+  }
   function gstinOk(g) { g = String(g || '').trim().toUpperCase(); return g.length === 15 && NS.gstinCheck(g).ok; }
   /* B2C Large: inter-state bill to an unregistered buyer above Rs 1 lakh from the August 2024 period (Notification 12/2024-CT), Rs 2.5 lakh before */
   function b2clLimit(date) { return String(date) >= '2024-08-01' ? 100000 : 250000; }
@@ -126,7 +133,7 @@
       tot: { txv: 0, igst: 0, cgst: 0, sgst: 0 }, seller: null, skipped: 0, J: { b2b: [], b2cl: [], exp: [], cdnr: [], cdnur: [] } };
     /* one record per bill or note for the portal JSON (gstr1json.js) */
     function J(s, d, o, x) { r.J[s].push(Object.assign({ no: d.no, date: d.date, val: o.value, pos: o.pos, rc: !!d.rc, rates: Object.keys(o.rates).map(function (g) { return o.rates[g]; }) }, x)); }
-    var W = function (k, v) { r.warn.push(t('g1.w.' + k, v)); };
+    var W = function (k, v) { r.warn.push(t('g1.w.' + k, v)); }, IRN = [];   /* bills with an e-invoice IRN: one line for all of them */
     r.mon = {};
     function mon(dt, list, sign) { var x = r.mon[dt.slice(0, 7)] || (r.mon[dt.slice(0, 7)] = { m: dt.slice(0, 7), n: 0, txv: 0, igst: 0, cgst: 0, sgst: 0 }); x.n++; list.forEach(function (b) { x.txv += sign * b.txv; x.igst += sign * b.igst; x.cgst += sign * b.cgst; x.sgst += sign * b.sgst; }); }
     function tot(o, sign) { r.tot.txv += sign * o.txv; r.tot.igst += sign * o.igst; r.tot.cgst += sign * o.cgst; r.tot.sgst += sign * o.sgst; }
@@ -160,7 +167,7 @@
           return;
         }
         r.n++;
-        if (d.irn) W('irn', { no: d.no });
+        if (d.irn) IRN.push(d.no);
         if (d.buyer && d.buyer.gstin && !reg) W('badgstin', { no: d.no, g: d.buyer.gstin });
         var c = cls(d), rc = d.rc ? 'Y' : 'N', rates = Object.keys(o.rates).map(function (g) { return o.rates[g]; });
         rates.forEach(function (b) { tot(b, 1); }); mon(d.date, rates, 1);
@@ -233,6 +240,7 @@
       if (!(x.date >= P.from && x.date <= P.to)) return;
       var a = addTo(r.atadj, x.pos + '|' + x.rate, { pos: x.pos, g: x.rate }); a.txv += x.taxable; a.igst += x.igst; a.cgst += x.cgst; a.sgst += x.sgst;
     });
+    if (IRN.length === 1) W('irn', { no: IRN[0] }); else if (IRN.length) W('irns', { n: IRN.length, a: IRN[0], b: IRN[IRN.length - 1] });
     if (r.skipped) W('plain', { n: r.skipped });
     ['b2cs', 'at', 'atadj', 'hsnb2b', 'hsnb2c'].forEach(function (s) { r[s] = Object.keys(r[s]).map(function (k) { return r[s][k]; }); });
     r.b2cs.forEach(function (s) { tot0(s); }); r.at.forEach(function (s) { tot0(s); }); r.atadj.forEach(function (s) { tot0(s); });
@@ -242,6 +250,7 @@
     r.mon = Object.keys(r.mon).sort().map(function (k) { tot0(r.mon[k]); return r.mon[k]; });
     Object.keys(r.tot).forEach(function (k) { r.tot[k] = r2(r.tot[k]); });
     var uniq = {}; r.warn = r.warn.filter(function (w) { if (uniq[w]) return false; uniq[w] = 1; return true; });
+    if (!FILE) r.seller = withBiz(r.seller, bz);
     return r;
   }
   /* series = the number without its running count: INV/26-27/014 -> INV/26-27/ */
@@ -422,6 +431,8 @@
     });
     h += table('docs', [t('g1.c.nat'), t('g1.c.from'), t('g1.c.to'), t('g1.c.tot'), t('g1.c.can')], r.docs.map(function (x) { return [x.nature, x.from, x.to, String(x.total), String(x.cancel)]; }), null);
     out.innerHTML = h;
+    if (!FILE) { var ga = $('#g1-ask'); if (!ga) { ga = document.createElement('div'); ga.id = 'g1-ask'; var gf = $('#g1-files'); (gf || out).parentNode.insertBefore(ga, gf || out); }
+      NS.gstinAsk(ga, BIZ.filter(function (x) { return key(x && x.name) === $('#g1-biz').value; })[0] || null, function () { load(); }); }
     var off = $('#g1-off'); if (off) off.innerHTML = official(r);
     var je = $('#g1-jerr'); if (je) je.hidden = true;
     $('#g1-files').hidden = false;
