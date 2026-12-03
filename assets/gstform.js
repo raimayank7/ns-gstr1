@@ -19,11 +19,19 @@
   /* a numbered table: no + caption, column heads, rows of [label, values...]; numbers right aligned with two decimals */
   function table(no, caption, cols, rows, opt) {
     opt = opt || {};
-    return '<h4 class="off-cap"><span>' + esc(no) + '</span> ' + esc(caption) + '</h4><table class="off-t"><thead><tr>' + cols.map(function (c, i) { return '<th' + (i ? ' class="n"' : '') + '>' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    /* audit 3 Dec: a column is right-aligned only when it holds numbers (invoice no., date and place of supply read left to right
+       and may wrap), and every table scrolls inside its own box instead of pushing past the sheet or the page */
+    var num = cols.map(function (c, i) {
+      if (!i) return false;
+      var seen = false, txt = false;
+      rows.forEach(function (r) { if (r.sub || !r.cells) return; var v = r.cells[i]; if (v === null || v === '' || v === undefined) return; if (typeof v === 'number') seen = true; else txt = true; });
+      return seen || !txt;
+    });
+    return '<h4 class="off-cap"><span>' + esc(no) + '</span> ' + esc(caption) + '</h4><div class="off-scroll"><table class="off-t"><thead><tr>' + cols.map(function (c, i) { return '<th' + (num[i] ? ' class="n"' : '') + '>' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>' +
       (rows.length ? rows.map(function (r) {
         if (r.sub) return '<tr class="off-sub"><th colspan="' + cols.length + '">' + esc(r.sub) + '</th></tr>';
-        return '<tr' + (r.tot ? ' class="off-tot"' : '') + '>' + r.cells.map(function (c, i) { return i ? '<td class="n">' + (c === null || c === '' ? '' : typeof c === 'number' ? money0(c) : esc(c)) + '</td>' : '<td>' + esc(c) + '</td>'; }).join('') + '</tr>';
-      }).join('') : '<tr><td colspan="' + cols.length + '" class="off-nil">' + esc(opt.nil || 'Nil') + '</td></tr>') + '</tbody></table>';
+        return '<tr' + (r.tot ? ' class="off-tot"' : '') + '>' + r.cells.map(function (c, i) { return i ? '<td' + (num[i] ? ' class="n"' : '') + '>' + (c === null || c === '' ? '' : typeof c === 'number' ? money0(c) : esc(c)) + '</td>' : '<td>' + esc(c) + '</td>'; }).join('') + '</tr>';
+      }).join('') : '<tr><td colspan="' + cols.length + '" class="off-nil">' + esc(opt.nil || 'Nil') + '</td></tr>') + '</tbody></table></div>';
   }
   function verify() {
     return '<div class="off-ver"><h4 class="off-cap">Verification</h4><p>I hereby solemnly affirm and declare that the information given herein above is true and correct to the best of my knowledge and belief and nothing has been concealed therefrom.</p>' +

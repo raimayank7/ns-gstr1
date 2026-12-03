@@ -440,6 +440,11 @@
   }
 
   /* the return as Form GSTR-1 lays it out (rule 59(1) of the CGST Rules): tables 4 to 13 under their own numbers */
+  /* audit 3 Dec (owner's screen): the form view lists invoices in number order (the upload file keeps its own grouping) */
+  function invOrder(L, ni) {
+    var C = typeof Intl !== 'undefined' && Intl.Collator ? new Intl.Collator('en', { numeric: true, sensitivity: 'base' }) : null;
+    return L.slice().sort(function (a, b) { var x = String(a[ni] || ''), y = String(b[ni] || ''); return C ? C.compare(x, y) : (x < y ? -1 : x > y ? 1 : 0); });
+  }
   function official(r) {
     var G = NS.gstForm; if (!G) return '';
     var s = r.seller || {}, P = r.P || {}, T5 = function (b) { return [r2(b.txv), r2(b.igst), r2(b.cgst), r2(b.sgst), r2(b.cess || 0)]; }, R = function (a) { return { cells: a }; };
@@ -451,9 +456,9 @@
       ['1.', 'GSTIN', s.gstin || ''], ['2(a).', 'Legal name of the registered person', (s.gst && s.gst.legal) || s.legal || s.name || ''], ['2(b).', 'Trade name, if any', s.name || ''],
       ['2(c).', 'ARN', ''], ['2(d).', 'Date of ARN', ''], ['3.', 'Aggregate turnover in the preceding Financial Year', ($('#g1-aato') && $('#g1-aato').selectedOptions[0] ? $('#g1-aato').selectedOptions[0].textContent : '')]]);
     h += G.table('4.', 'Taxable outward supplies made to registered persons (including UIN-holders) other than supplies covered by Table 6 (4A; 4B reverse charge; 4C through e-commerce operator)',
-      ['GSTIN/UIN', 'Invoice No.', 'Invoice date', 'Invoice value', 'Place of supply', 'Rate'].concat(TX), r.b2b.map(function (x) { return R([x[0], x[2], x[3], x[4], x[5], x[10] + '%'].concat(T5(last(x)))); }).concat(r.b2b.length ? [tot(r.b2b, last, ['Total', '', '', '', '', ''])] : []));
+      ['GSTIN/UIN', 'Invoice No.', 'Invoice date', 'Invoice value', 'Place of supply', 'Rate'].concat(TX), invOrder(r.b2b, 2).map(function (x) { return R([x[0], x[2], x[3], x[4], x[5], x[10] + '%'].concat(T5(last(x)))); }).concat(r.b2b.length ? [tot(r.b2b, last, ['Total', '', '', '', '', ''])] : []));
     h += G.table('5.', 'Taxable outward inter-State supplies to un-registered persons where the invoice value is more than Rs 1 lakh',
-      ['Invoice No.', 'Invoice date', 'Invoice value', 'Place of supply', 'Rate'].concat(TX), r.b2cl.map(function (x) { return R([x[0], x[1], x[2], x[3], x[5] + '%'].concat(T5(last(x)))); }));
+      ['Invoice No.', 'Invoice date', 'Invoice value', 'Place of supply', 'Rate'].concat(TX), invOrder(r.b2cl, 0).map(function (x) { return R([x[0], x[1], x[2], x[3], x[5] + '%'].concat(T5(last(x)))); }));
     h += G.table('6.', 'Zero rated supplies and deemed exports (6A exports; 6B supplies to SEZ unit/developer and 6C deemed exports are in Table 4)',
       ['Type', 'Invoice No.', 'Invoice date', 'Invoice value', 'Rate'].concat(TX), r.exp.map(function (x) { return R([x[0], x[1], x[2], x[3], x[7] + '%'].concat(T5(last(x)))); }));
     h += G.table('7.', 'Taxable supplies (net of debit / credit notes) to un-registered persons other than the supplies covered in Table 5',
