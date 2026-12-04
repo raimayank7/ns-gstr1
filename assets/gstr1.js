@@ -508,6 +508,7 @@
     load();
   }
   window.NSG1 = { useFile: useFile, useSaved: useSaved, result: function () { return R; }, file: function () { return FILE; }, draw: function () { if (R) draw(); } };
+  document.addEventListener('ns-data', function () { if (!DOCS.length && !FILE) load(); });   /* late data home: read again (owner 4 Dec 2026) */
   function load() {
     if (FILE) return useFile(FILE);
     var st = $('#g1-status');
