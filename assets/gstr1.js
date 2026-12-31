@@ -66,7 +66,8 @@
   }
   function calc(d) {
     var origin = d.seller && d.seller.state, pos = d.pos || d.buyer && d.buyer.state || origin, tax = taxOn(d);
-    var intra = !origin || !pos || origin === pos, o = { pos: pos, intra: intra, lines: [], rates: {}, taxable: 0, tax: 0, cess: 0 };
+    var sez = /^SEZ/.test(d.einv && d.einv.sup || '') || !!(d.buyer && d.buyer.reg === 'sez');   /* SEZ supplies are inter-state (IGST Act s.7(5)) */
+    var intra = !sez && (!origin || !pos || origin === pos), o = { pos: pos, intra: intra, lines: [], rates: {}, taxable: 0, tax: 0, cess: 0 };
     /* extra charges on the bill (freight, packing...) are part of the taxable value: counted as lines at their GST rate */
     (d.items || []).concat(window.NSBooks && NSBooks.chargeLines ? NSBooks.chargeLines(d) : []).forEach(function (it) {
       /* a line read from a sales register (byof-gstr1): the file's own taxable value and tax amounts */
@@ -82,6 +83,7 @@
       var q = num(it.qty), rate = num(it.rate);
       if (!it.desc && !rate) return;
       var gross = q * rate, txv = r2(gross - gross * num(it.disc) / 100), g = tax ? num(it.gst) : 0, tx = r2(txv * g / 100);
+      if (intra) tx = r2(r2(tx / 2) * 2);   /* CGST = SGST = half the line's GST to the paisa, the same rule as the bill and the books */
       var l = { hsn: String(it.hsn || '').replace(/\s/g, ''), desc: it.desc || '', unit: it.unit || '', qty: q, g: g, txv: txv, igst: intra ? 0 : tx, cgst: intra ? r2(tx / 2) : 0, sgst: intra ? r2(tx / 2) : 0 };
       o.lines.push(l);
       var b = o.rates[g] || (o.rates[g] = { g: g, txv: 0, igst: 0, cgst: 0, sgst: 0 });
@@ -208,7 +210,7 @@
         if (gstinOk(d.buyer && d.buyer.gstin)) {
           var nst = SUPTYPE[orig && supOf(orig)] || 'Regular B2B';
           nrates.forEach(function (b) { r.cdnr.push([d.buyer.gstin.toUpperCase(), d.buyer.name || '', d.no, gdate(d.date), nt, posTxt(pos), d.rc ? 'Y' : 'N', nst, on.value, '', b.g, r2(b.txv), cs(b), b]); });
-          J('cdnr', d, on, { ctin: d.buyer.gstin.toUpperCase().trim(), pos: pos, ntty: nt, sup: orig && orig.einv && orig.einv.sup });
+          J('cdnr', d, on, { ctin: d.buyer.gstin.toUpperCase().trim(), pos: pos, ntty: nt, sup: orig && supOf(orig) });
           hsn(r.hsnb2b, d, on, sign);
         } else {
           var oc = orig ? cls(orig) : '';
