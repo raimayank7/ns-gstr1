@@ -1024,7 +1024,7 @@
   /* ---------- My data › NSBiz Helper (owner 23 Nov: "a way to know that the NSBiz Helper add-on and program are installed,
      and then what we can do"): three checks in order (add-on in this browser, its helper switch, the helper program answering),
      each with what to do next, and what works now. A tab after Shared folder. ---------- */
-  var HX_SETUP = 'https://github.com/raimayank7/ns-desktop-releases/releases/download/helper-v1.3.5/NSBiz-Helper-Setup.exe';
+  var HX_SETUP = 'https://github.com/raimayank7/ns-desktop-releases/releases/download/helper-v1.3.7/NSBiz-Helper-Setup.exe';
   function verGte(a, b) { a = String(a || '0').split('.'); b = String(b).split('.'); for (var i = 0; i < 3; i++) { var x = +a[i] || 0, y = +b[i] || 0; if (x !== y) return x > y; } return true; }
   /* { addon, ver, sw, prog, info, err } */
   NS.helperState = function () {
@@ -1992,7 +1992,7 @@
   NS.sponsorInto = function (box, n, fresh) {   /* fresh: never a company already on the page */
     if (!box || document.documentElement.classList.contains('lic-s')) return;
     var india = /Calcutta|Kolkata/.test((Intl.DateTimeFormat().resolvedOptions() || {}).timeZone || '');
-    (spList || (spList = fetch('https://share.groupchaton.com/promos.json', { mode: 'cors' }).then(function (r) { return r.json(); }).then(function (j) {
+    (spList || (spList = fetch('https://promo.niveshsahayak.in/promos.json', { mode: 'cors' }).then(function (r) { return r.json(); }).then(function (j) {
       var l = (j.promos || []).filter(function (p) { return p && p.href && !((p.own || p.family) && p.family !== 'designs') && !(p.india && !india) && !RIVAL.test([p.title, p.line, p.href].join(' ')); });
       for (var k = l.length - 1; k > 0; k--) { var r = Math.floor(Math.random() * (k + 1)), x = l[k]; l[k] = l[r]; l[r] = x; }
       var hosts = {};   /* one card per advertiser, so cards next to each other are never the same company */
@@ -2047,7 +2047,7 @@
         setTimeout(function () { i++; draw(); slot.classList.remove('sp-out'); }, 250);
       }, 30000);
     };
-    fetch('https://share.groupchaton.com/promos.json', { mode: 'cors' }).then(function (r) { return r.json(); }).then(function (j) {
+    fetch('https://promo.niveshsahayak.in/promos.json', { mode: 'cors' }).then(function (r) { return r.json(); }).then(function (j) {
       var list = (j.promos || []).filter(function (p) {
         if (!p || !p.href || ((p.own || p.family) && p.family !== 'designs')) return false;
         if (p.india && !india) return false;
@@ -2145,7 +2145,7 @@
     var blocked = null, promos = null, loaded = null;
     function isBlocked() { if (blocked === null) { blocked = !bait.offsetHeight || getComputedStyle(bait).display === 'none'; bait.remove(); } return blocked; }
     function cards() {
-      return promos || (promos = fetch('https://share.groupchaton.com/promos.json', { mode: 'cors' }).then(function (r) { return r.json(); }).then(function (j) {
+      return promos || (promos = fetch('https://promo.niveshsahayak.in/promos.json', { mode: 'cors' }).then(function (r) { return r.json(); }).then(function (j) {
         var india = /Calcutta|Kolkata/.test((Intl.DateTimeFormat().resolvedOptions() || {}).timeZone || '');
         var list = (j.promos || []).filter(function (p) { return p && p.href && !((p.own || p.family) && p.family !== 'designs') && !(p.india && !india) && !RIVAL.test([p.title, p.line, p.href].join(' ')); });
         for (var k = list.length - 1; k > 0; k--) { var r = Math.floor(Math.random() * (k + 1)), x = list[k]; list[k] = list[r]; list[r] = x; }
